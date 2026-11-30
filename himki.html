@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Легенды Химок</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background: #1a1a24; color: #e8e8f0; height: 100vh; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+#app { position: relative; width: 100vw; height: 100vh; }
+.screen { position: absolute; inset: 0; display: none; overflow-y: auto; }
+.screen.active { display: flex; flex-direction: column; }
+
+/* ---------- ВЫБОР ГЕРОЯ ---------- */
+#select-screen { align-items: center; justify-content: center; background: radial-gradient(ellipse at center, #2a2a3e 0%, #0e0e18 80%); padding: 20px; }
+#select-screen h1 { color: #f0c040; margin-bottom: 8px; font-size: 28px; text-shadow: 0 0 20px #f0c04080; text-align: center; }
+#select-screen .sub { color: #a0a0b8; margin-bottom: 24px; text-align: center; font-size: 14px; }
+.hero-picker { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; max-width: 900px; width: 100%; padding-bottom: 20px; }
+.pick-card { width: 240px; background: linear-gradient(180deg, #2c2c3e 0%, #1a1a26 100%); border: 2px solid #4a4a68; border-radius: 14px; padding: 16px; transition: transform 0.15s, border-color 0.15s; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.pick-card:hover { transform: translateY(-4px); border-color: #c8a030; }
+.pick-card .avatar { width: 120px; height: 120px; margin-bottom: 12px; border-radius: 50%; overflow: hidden; border: 3px solid #c8a030; box-shadow: 0 0 20px #c8a03060; background: #22222e; display: flex; align-items: center; justify-content: center; }
+.pick-card .avatar svg { width: 100%; height: 100%; display: block; }
+.pick-card .pname { font-weight: 700; color: #f0c040; margin-bottom: 4px; font-size: 18px; }
+.pick-card .page { font-size: 12px; color: #a0a0b8; margin-bottom: 10px; font-style: italic; min-height: 32px; }
+.pick-card .stats { font-size: 13px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; text-align: left; margin-bottom: 12px; width: 100%; }
+.pick-card .stats span { color: #b8b8c8; }
+.pick-card .ability-tag { font-size: 12px; color: #90d0ff; background: #2a3a4a; padding: 4px 8px; border-radius: 6px; display: inline-block; margin-bottom: 16px; }
+.pick-card .start-btn { width: 100%; padding: 12px; background: #c8a030; color: #1a1a24; border: none; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; margin-top: auto; transition: background 0.2s; }
+.pick-card .start-btn:hover { background: #f0c040; }
+
+/* ---------- КАРТА ---------- */
+#map-screen { flex-direction: row; overflow: hidden; }
+#map-wrap { flex: 1; position: relative; background: #0e1218; overflow: hidden; }
+#map { display: block; width: 100%; height: 100%; touch-action: none; }
+#hud { width: 300px; background: #22222e; padding: 12px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; border-left: 2px solid #3a3a50; }
+.hero-card { display: flex; gap: 10px; background: #2c2c3a; padding: 10px; border-radius: 10px; border: 1px solid #c8a03060; }
+.portrait { width: 72px; height: 72px; border-radius: 50%; overflow: hidden; border: 2px solid #c8a030; flex-shrink: 0; background: #22222e; }
+.portrait svg { width: 100%; height: 100%; display: block; }
+.hero-name { font-weight: 600; margin-bottom: 4px; color: #f0c040; font-size: 15px; }
+.hero-stats { display: flex; gap: 10px; font-size: 14px; margin-bottom: 6px; flex-wrap: wrap; }
+.abilities { display: flex; gap: 6px; flex-wrap: wrap; }
+.abilities button { background: #3d3d55; color: #e8e8f0; border: 1px solid #5a5a80; border-radius: 6px; padding: 4px 8px; font-size: 12px; cursor: pointer; }
+.abilities button:disabled { opacity: 0.4; cursor: not-allowed; }
+.log { flex: 1; background: #1a1a24; border-radius: 8px; padding: 8px; font-size: 13px; overflow-y: auto; min-height: 120px; max-height: 45vh; color: #b8b8c8; }
+.log div { margin-bottom: 3px; }
+.log .quest { color: #f0c040; }
+.log .warn { color: #f07070; }
+#controls { position: absolute; bottom: 16px; left: 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 10; }
+#controls button { width: 52px; height: 52px; background: rgba(60,60,90,0.85); color: #fff; border: 1px solid #5a5a80; border-radius: 10px; font-size: 20px; cursor: pointer; -webkit-user-select: none; user-select: none; }
+#controls button:active { background: rgba(90,90,130,0.95); }
+#controls > div { display: flex; gap: 6px; }
+#btn-sleep { width: auto !important; padding: 0 14px; font-size: 14px; }
+
+/* ---------- КВЕСТ ---------- */
+#quest-screen { align-items: center; justify-content: center; background: #101018; padding: 16px; }
+.quest-box { background: #22222e; border: 2px solid #c8a030; border-radius: 14px; padding: 24px; max-width: 560px; width: 100%; max-height: 90vh; overflow-y: auto; }
+.quest-box h2 { color: #f0c040; margin-bottom: 16px; }
+#quest-text { line-height: 1.55; margin-bottom: 20px; white-space: pre-wrap; }
+#quest-choices button { display: block; width: 100%; background: #3d3d55; color: #e8e8f0; border: 1px solid #5a5a80; border-radius: 8px; padding: 12px; margin-bottom: 8px; font-size: 15px; cursor: pointer; text-align: left; }
+#quest-choices button:hover { background: #4a4a68; }
+
+/* ---------- БОЙ ---------- */
+#combat-screen { align-items: center; justify-content: center; background: #101018; padding: 16px; }
+.combat-box { background: #22222e; border: 2px solid #c8a030; border-radius: 14px; padding: 20px; width: 100%; max-width: 520px; }
+.combat-box h2 { color: #f07070; margin-bottom: 12px; text-align: center; }
+#combat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 12px; }
+#combat-grid div { aspect-ratio: 1; background: #3a3a50; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 22px; cursor: pointer; }
+#combat-grid div.enemy { background: #6a3030; }
+#combat-grid div.player { background: #305a30; }
+#combat-log { font-size: 13px; color: #b8b8c8; min-height: 60px; margin-bottom: 10px; max-height: 150px; overflow-y: auto; }
+#btn-flee { width: 100%; padding: 10px; background: #555; color: #fff; border: 0; border-radius: 8px; cursor: pointer; }
+
+@media (max-width: 760px) {
+  #map-screen { flex-direction: column; }
+  #map-wrap { height: 55vh; flex: none; }
+  #hud { width: 100%; height: 45vh; flex-direction: row; gap: 8px; border-left: none; border-top: 2px solid #3a3a50; }
+  .hero-card { flex: 1; }
+  .log { max-height: none; }
+  #controls { bottom: auto; top: 12px; left: auto; right: 12px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ ВЫБОР ГЕРОЯ ============ -->
+  <div id="select-screen" class="screen active">
+    <h1>Легенды Химок</h1>
+    <div class="sub">Выбери, чью историю начнёшь. Кто-то из них точно что-то скрывает.</div>
+    <div class="hero-picker" id="hero-picker"></div>
+  </div>
+
+  <!-- ============ КАРТА ============ -->
+  <div id="map-screen" class="screen">
+    <div id="map-wrap"><canvas id="map"></canvas></div>
+    <div id="hud">
+      <div class="hero-card">
+        <div class="portrait" id="hero-portrait"></div>
+        <div class="hero-info">
+          <div class="hero-name" id="hero-name">—</div>
+          <div class="hero-stats">
+            <span>❤ <b id="hp">20</b>/20</span>
+            <span>👣 <b id="moves">5</b></span>
+            <span>💰 <b id="gold">0</b></span>
+          </div>
+          <div class="abilities">
+            <button id="btn-ability">✨ <span id="ability-name">—</span> <span id="ability-left">3</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="log" id="log"></div>
+    </div>
+    <div id="controls">
+      <button data-dir="up">▲</button>
+      <div>
+        <button data-dir="left">◀</button>
+        <button data-dir="down">▼</button>
+        <button data-dir="right">▶</button>
+      </div>
+      <button id="btn-sleep">💤 Новый день</button>
+    </div>
+  </div>
+
+  <!-- ============ КВЕСТ ============ -->
+  <div id="quest-screen" class="screen">
+    <div class="quest-box">
+      <h2 id="quest-title"></h2>
+      <div id="quest-text"></div>
+      <div id="quest-choices"></div>
+    </div>
+  </div>
+
+  <!-- ============ БОЙ ============ -->
+  <div id="combat-screen" class="screen">
+    <div class="combat-box">
+      <h2 id="combat-title">Заброшка</h2>
+      <div id="combat-grid"></div>
+      <div id="combat-log"></div>
+      <button id="btn-flee">Отступить</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+//  ЦИФРОВЫЕ ПОРТРЕТЫ (SVG-стиль)
+// ============================================================
+function portraitSVG(kind, size=120) {
+  const cx = size/2, cy = size/2;
+  if (kind === 'alex') {
+    return `<svg viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg">
+      <defs><radialGradient id="bgA" cx="50%" cy="30%" r="80%"><stop offset="0%" stop-color="#4a3a20"/><stop offset="100%" stop-color="#100c08"/></radialGradient></defs>
+      <rect width="${size}" height="${size}" fill="url(#bgA)"/>
+      <circle cx="${cx}" cy="${cy*0.9}" r="${size*0.32}" fill="#d8b890"/>
+      <ellipse cx="${cx}" cy="${cy*0.68}" rx="${size*0.28}" ry="${size*0.22}" fill="#c8a878"/>
+      <path d="M ${cx-size*0.3} ${cy*0.72} Q ${cx} ${cy*0.55} ${cx+size*0.3} ${cy*0.72} L ${cx+size*0.28} ${cy*0.62} Q ${cx} ${cy*0.48} ${cx-size*0.28} ${cy*0.62} Z" fill="#a08860"/>
+      <circle cx="${cx-size*0.12}" cy="${cy*0.88}" r="${size*0.055}" fill="none" stroke="#201810" stroke-width="${size*0.015}"/>
+      <circle cx="${cx+size*0.12}" cy="${cy*0.88}" r="${size*0.055}" fill="none" stroke="#201810" stroke-width="${size*0.015}"/>
+      <line x1="${cx-size*0.065}" y1="${cy*0.88}" x2="${cx+size*0.065}" y2="${cy*0.88}" stroke="#201810" stroke-width="${size*0.015}"/>
+      <path d="M ${cx-size*0.38} ${size*0.95} Q ${cx} ${size*0.78} ${cx+size*0.38} ${size*0.95} Z" fill="#1a1410"/>
+      <rect x="${cx-size*0.18}" y="${size*0.82}" width="${size*0.36}" height="${size*0.16}" fill="#8a7040" stroke="#c8a030" stroke-width="${size*0.008}" transform="rotate(-8 ${cx} ${size*0.9})"/>
+      <text x="${cx}" y="${size*0.92}" font-size="${size*0.07}" fill="#c8a030" text-anchor="middle" font-weight="bold" transform="rotate(-8 ${cx} ${size*0.9})">ПОЛИГРАФ</text>
+    </svg>`;
+  }
+  if (kind === 'serega') {
+    return `<svg viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg">
+      <defs><radialGradient id="bgS" cx="70%" cy="40%" r="80%"><stop offset="0%" stop-color="#c08030"/><stop offset="100%" stop-color="#0a0806"/></radialGradient></defs>
+      <rect width="${size}" height="${size}" fill="url(#bgS)"/>
+      <path d="M ${cx+size*0.2} ${size*0.1} L ${cx+size*0.38} ${size*0.1} L ${cx+size*0.38} ${size*0.55} L ${cx+size*0.2} ${size*0.55} Z" fill="#f0c040" opacity="0.35"/>
+      <circle cx="${cx}" cy="${cy*0.95}" r="${size*0.28}" fill="#e0c8a0"/>
+      <path d="M ${cx-size*0.26} ${cy*0.8} Q ${cx} ${cy*0.62} ${cx+size*0.26} ${cy*0.8} L ${cx+size*0.24} ${cy*0.72} Q ${cx} ${cy*0.56} ${cx-size*0.24} ${cy*0.72} Z" fill="#7a5a30"/>
+      <path d="M ${cx-size*0.45} ${size*0.98} Q ${cx-size*0.3} ${size*0.7} ${cx} ${size*0.66} Q ${cx+size*0.3} ${size*0.7} ${cx+size*0.45} ${size*0.98} Z" fill="#141010"/>
+      <circle cx="${cx}" cy="${size*0.72}" r="${size*0.05}" fill="#c8a030"/>
+      <rect x="${cx-size*0.32}" y="${size*0.78}" width="${size*0.22}" height="${size*0.16}" fill="#4a3a20" stroke="#c8a030" stroke-width="${size*0.01}" transform="rotate(12 ${cx} ${size*0.85})"/>
+    </svg>`;
+  }
+  if (kind === 'vova') {
+    return `<svg viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg">
+      <defs><radialGradient id="bgV" cx="50%" cy="40%" r="80%"><stop offset="0%" stop-color="#a03020"/><stop offset="100%" stop-color="#0a0404"/></radialGradient></defs>
+      <rect width="${size}" height="${size}" fill="url(#bgV)"/>
+      <rect x="${size*0.7}" y="${size*0.05}" width="${size*0.1}" height="${size*0.35}" fill="#3a1a10"/>
+      <circle cx="${size*0.75}" cy="${size*0.08}" r="${size*0.06}" fill="#f06020" opacity="0.8"/>
+      <circle cx="${cx}" cy="${cy*0.95}" r="${size*0.3}" fill="#e8c8a0"/>
+      <path d="M ${cx-size*0.12} ${cy*1.02} Q ${cx} ${cy*1.08} ${cx+size*0.12} ${cy*1.02}" stroke="#3a1a10" stroke-width="${size*0.012}" fill="none"/>
+      <path d="M ${cx-size*0.45} ${size*0.98} Q ${cx-size*0.3} ${size*0.72} ${cx} ${size*0.68} Q ${cx+size*0.3} ${size*0.72} ${cx+size*0.45} ${size*0.98} Z" fill="#1a1414"/>
+      <rect x="${cx-size*0.34}" y="${size*0.8}" width="${size*0.12}" height="${size*0.14}" fill="#a03020" stroke="#f0a040" stroke-width="${size*0.006}" transform="rotate(-15 ${cx} ${size*0.85})"/>
+    </svg>`;
+  }
+  return `<svg viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="#333"/><text x="${cx}" y="${cy}" fill="#fff" text-anchor="middle" font-size="${size*0.3}">?</text></svg>`;
+}
+
+// ============================================================
+//  ГЕРОИ
+// ============================================================
+const HEROES = {
+  alex: {
+    key: "alex", name: "Алекс Думер", age: 37,
+    poster: "Алекс Думер и Узник Полиграфа",
+    str: 5, agi: 6, int: 9, cha: 7,
+    hp: 20, maxHp: 20, gold: 0,
+    abilityName: "Взлом", abilityMax: 3,
+    abilityLog: "🔓 Взлом: система локера поддалась. Ты видишь чужие SMS.",
+    start: { x: 0.42, y: 0.68 },
+    color: "#d04040"
+  },
+  serega: {
+    key: "serega", name: "Серёжа Озеринин", age: 38,
+    poster: "Озеринин и Орден Утраченной Двери",
+    str: 6, agi: 5, int: 7, cha: 8,
+    hp: 18, maxHp: 18, gold: 30,
+    abilityName: "Оценка", abilityMax: 2,
+    abilityLog: "👁 Оценка: ты видишь ценность и подделку.",
+    start: { x: 0.12, y: 0.86 },
+    color: "#a060c0"
+  },
+  vova: {
+    key: "vova", name: "Вова", age: 38,
+    poster: "Вован — Властелин Кастла",
+    str: 8, agi: 5, int: 7, cha: 4,
+    hp: 24, maxHp: 24, gold: 10,
+    abilityName: "Инженерия", abilityMax: 2,
+    abilityLog: "🔧 Инженерия: ты чинишь и разбираешь.",
+    start: { x: 0.30, y: 0.10 },
+    color: "#3080c0"
+  }
+};
+
+// ============================================================
+//  КАРТА ХИМОК
+// ============================================================
+const CITY_OUTLINE = [
+  [0.28,0.02],[0.55,0.02],[0.68,0.05],[0.72,0.14],
+  [0.85,0.18],[0.92,0.28],[0.95,0.45],[0.92,0.62],
+  [0.88,0.78],[0.78,0.88],[0.62,0.94],[0.42,0.96],
+  [0.25,0.92],[0.12,0.82],[0.05,0.65],[0.02,0.45],
+  [0.06,0.28],[0.16,0.12],[0.28,0.02]
+];
+
+const LOCATIONS = [
+  { id: "lesnye",   x: 0.30, y: 0.10, name: "Лесные Пруды",   type: "park",  color: "#3d6a3d" },
+  { id: "park",     x: 0.50, y: 0.42, name: "Парк Толстого",  type: "park",  color: "#4a7a3a" },
+  { id: "nab",      x: 0.78, y: 0.40, name: "Набережная",     type: "quest", color: "#c8a030" },
+  { id: "lego",     x: 0.22, y: 0.62, name: "Магазин Лего",   type: "shop",  color: "#a05a30" },
+  { id: "locker",   x: 0.42, y: 0.68, name: "Локер Серёжи",   type: "quest", color: "#3060a0" },
+  { id: "station",  x: 0.12, y: 0.86, name: "Ст. Химки",      type: "station", color: "#8a5a3a" },
+  { id: "abandon",  x: 0.62, y: 0.85, name: "Заброшка",       type: "combat", color: "#5a3a5a" },
+  { id: "dve",      x: 0.30, y: 0.78, name: "Две Столицы",    type: "residential", color: "#6a6a7a" },
+  { id: "kanal",    x: 0.92, y: 0.55, name: "Канал им. Москвы", type: "water", color: "#2a4a7a" }
+];
+
+const KANAL_PATH = [
+  [0.86,0.20],[0.88,0.32],[0.90,0.45],[0.93,0.55],[0.92,0.68],[0.88,0.80],[0.80,0.90]
+];
+
+const MAP_W = 1000, MAP_H = 1000;
+
+let hero = null;
+let logEl, canvas, ctx;
+const logs = [];
+let playerX = 0, playerY = 0;
+let usedQuestLocker = false;
+let currentQuest = null;
+
+function addLog(text, cls = "") {
+  logs.push({ text, cls });
+  if (logs.length > 60) logs.shift();
+  renderLog();
+}
+function renderLog() {
+  if (!logEl) return;
+  logEl.innerHTML = logs.slice(-15).map(l => `<div class="${l.cls}">${l.text}</div>`).join("");
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+// ============================================================
+//  ЭКРАН ВЫБОРА (ИСПРАВЛЕН)
+// ============================================================
+function buildPicker() {
+  const picker = document.getElementById("hero-picker");
+  picker.innerHTML = "";
+  
+  Object.values(HEROES).forEach(h => {
+    const card = document.createElement("div");
+    card.className = "pick-card";
+    
+    // Создаем безопасный HTML внутри карточки
+    card.innerHTML = `
+      <div class="avatar">${portraitSVG(h.key)}</div>
+      <div class="pname">${h.name}</div>
+      <div class="page">«${h.poster}»</div>
+      <div class="stats">
+        <span>💪 СИЛ <b>${h.str}</b></span>
+        <span>🏃 ЛОВ <b>${h.agi}</b></span>
+        <span>🧠 ИНТ <b>${h.int}</b></span>
+        <span>🗣 ХАР <b>${h.cha}</b></span>
+      </div>
+      <div class="ability-tag">✨ ${h.abilityName}</div>
+    `;
+    
+    // Явная кнопка "Начать"
+    const btn = document.createElement("button");
+    btn.className = "start-btn";
+    btn.textContent = "Выбрать героя";
+    btn.onclick = () => startGame(h.key);
+    
+    card.appendChild(btn);
+    picker.appendChild(card);
+  });
+}
+
+// ============================================================
+//  СТАРТ ИГРЫ
+// ============================================================
+function startGame(key) {
+  const base = HEROES[key];
+  hero = {
+    ...base,
+    ability: base.abilityMax,
+    moves: 5
+  };
+  playerX = base.start.x;
+  playerY = base.start.y;
+  usedQuestLocker = false;
+  logs.length = 0;
+
+  document.getElementById("hero-portrait").innerHTML = portraitSVG(hero.key, 72);
+  document.getElementById("hero-name").textContent = hero.name;
+  document.getElementById("ability-name").textContent = hero.abilityName;
+  document.getElementById("hp").textContent = hero.hp;
+  document.getElementById("moves").textContent = hero.moves;
+  document.getElementById("gold").textContent = hero.gold;
+  document.getElementById("ability-left").textContent = hero.ability;
+  document.getElementById("btn-ability").disabled = false;
+
+  showScreen("map-screen");
+  
+  // Небольшая задержка, чтобы canvas успел получить размеры
+  setTimeout(() => {
+    initCanvas();
+    addLog(`Химки, 2026. ${hero.name} вступает в игру.`, "quest");
+    addLog("Клик по карте — движение. Кнопки — тоже.");
+    updateHUD();
+  }, 100);
+}
+
+// ============================================================
+//  КАНВАС
+// ============================================================
+function initCanvas() {
+  canvas = document.getElementById("map");
+  if (!canvas) return;
+  ctx = canvas.getContext("2d");
+  resize();
+  window.removeEventListener("resize", resize);
+  window.addEventListener("resize", resize);
+  canvas.removeEventListener("click", onCanvasClick);
+  canvas.addEventListener("click", onCanvasClick);
+}
+
+function resize() {
+  if (!canvas) return;
+  const wrap = document.getElementById("map-wrap");
+  canvas.width = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+  drawMap();
+}
+
+function mapTransform() {
+  const s = Math.min(canvas.width / MAP_W, canvas.height / MAP_H) * 0.92;
+  const offX = (canvas.width - MAP_W * s) / 2;
+  const offY = (canvas.height - MAP_H * s) / 2;
+  return { s, offX, offY };
+}
+
+function drawMap() {
+  if (!ctx || !canvas) return;
+  const { s, offX, offY } = mapTransform();
+
+  ctx.fillStyle = "#0e1218";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Сетка
+  ctx.strokeStyle = "#1a1e28";
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 20; i++) {
+    const p = i / 20;
+    ctx.beginPath();
+    ctx.moveTo(offX + p * MAP_W * s, offY);
+    ctx.lineTo(offX + p * MAP_W * s, offY + MAP_H * s);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(offX, offY + p * MAP_H * s);
+    ctx.lineTo(offX + MAP_W * s, offY + p * MAP_H * s);
+    ctx.stroke();
+  }
+
+  // Полигон города
+  ctx.beginPath();
+  CITY_OUTLINE.forEach((p, i) => {
+    const x = offX + p[0] * MAP_W * s;
+    const y = offY + p[1] * MAP_H * s;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.closePath();
+  const grad = ctx.createLinearGradient(0, offY, 0, offY + MAP_H * s);
+  grad.addColorStop(0, "#2a3040");
+  grad.addColorStop(1, "#1a1e28");
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.strokeStyle = "#c8a030";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Районы (пунктир)
+  ctx.strokeStyle = "#3a4258";
+  ctx.lineWidth = 1;
+  ctx.setLineDash([6, 6]);
+  const dividers = [
+    [[0.25,0.02],[0.20,0.45]],
+    [[0.05,0.65],[0.40,0.60]],
+    [[0.55,0.02],[0.60,0.55]],
+    [[0.10,0.75],[0.55,0.70]]
+  ];
+  dividers.forEach(line => {
+    ctx.beginPath();
+    line.forEach((p, i) => {
+      const x = offX + p[0] * MAP_W * s;
+      const y = offY + p[1] * MAP_H * s;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  });
+  ctx.setLineDash([]);
+
+  // Канал
+  ctx.beginPath();
+  KANAL_PATH.forEach((p, i) => {
+    const x = offX + p[0] * MAP_W * s;
+    const y = offY + p[1] * MAP_H * s;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = "#2a6aaa";
+  ctx.lineWidth = 10;
+  ctx.stroke();
+  ctx.strokeStyle = "#4a8acc";
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // Локации
+  LOCATIONS.forEach(loc => {
+    const x = offX + loc.x * MAP_W * s;
+    const y = offY + loc.y * MAP_H * s;
+    ctx.beginPath();
+    ctx.arc(x, y, 10, 0, Math.PI * 2);
+    ctx.fillStyle = loc.color;
+    ctx.fill();
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = "#e8e8f0";
+    ctx.font = `bold ${Math.max(11, s * 15)}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText(loc.name, x, y + 14);
+  });
+
+  // Игрок
+  const px = offX + playerX * MAP_W * s;
+  const py = offY + playerY * MAP_H * s;
+  const pr = Math.max(14, s * 22);
+  ctx.beginPath();
+  ctx.arc(px, py, pr, 0, Math.PI * 2);
+  ctx.fillStyle = hero ? hero.color : "#d04040";
+  ctx.fill();
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = "#fff";
+  ctx.font = `bold ${pr}px sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(hero ? hero.name[0] : "?", px, py);
+}
+
+// ============================================================
+//  ДВИЖЕНИЕ
+// ============================================================
+function onCanvasClick(e) {
+  if (!hero || hero.moves <= 0) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const { s, offX, offY } = mapTransform();
+  const nx = (mx - offX) / (MAP_W * s);
+  const ny = (my - offY) / (MAP_H * s);
+  if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+  moveTo(nx, ny);
+}
+
+function moveTo(nx, ny) {
+  if (!hero || hero.moves <= 0) return;
+  const dx = nx - playerX, dy = ny - playerY;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 0.01) return;
+  const maxStep = 0.14;
+  const k = Math.min(1, maxStep / dist);
+  playerX += dx * k;
+  playerY += dy * k;
+  hero.moves--;
+  drawMap();
+  updateHUD();
+  checkLocationCollision();
+}
+
+function moveBy(dx, dy) {
+  moveTo(playerX + dx * 0.08, playerY + dy * 0.08);
+}
+
+function checkLocationCollision() {
+  for (const loc of LOCATIONS) {
+    const d = Math.hypot(loc.x - playerX, loc.y - playerY);
+    if (d < 0.06) {
+      onLocation(loc);
+      return;
+    }
+  }
+}
+
+function onLocation(loc) {
+  if (loc.id === "locker" && !usedQuestLocker) {
+    usedQuestLocker = true;
+    startQuest("pkg");
+  } else if (loc.id === "abandon") {
+    startCombat("Заброшка у Долгопрудного");
+  } else if (loc.id === "lego") {
+    addLog("Магазин Лего: +1 набор в коллекцию. +5 золота.", "quest");
+    hero.gold += 5;
+    updateHUD();
+  } else if (loc.id === "station") {
+    addLog("Ст. Химки: электричка гудит.");
+  } else if (loc.id === "nab") {
+    addLog("Набережная: ветер с канала.");
+  } else if (loc.id === "park") {
+    addLog("Парк Толстого: тихо.");
+  } else if (loc.id === "lesnye") {
+    addLog("Лесные Пруды: утки, туман.");
+  } else if (loc.id === "dve") {
+    addLog("Две Столицы: высотки.");
+  } else if (loc.id === "kanal") {
+    addLog("Канал: дальше не пройти.");
+  }
+}
+
+// ============================================================
+//  КВЕСТ
+// ============================================================
+const QUESTS = {
+  pkg: {
+    title: "Посылка в локере",
+    steps: {
+      start: { text: "Ты у локера Серёжи. Код он прислал странным сообщением: «7700, но если что — я не я». Внутри — завёрнутый в старую газету свёрток. Пахнет фарфором и металлом.", choices: [
+        { text: "Вскрыть свёрток на месте", next: "open" },
+        { text: "Взять домой, разобраться позже", next: "home" },
+        { text: "Позвонить Серёже", next: "call" }
+      ]},
+      open: { text: "Внутри — монета. Древнеримский денарий, но на гурте — кириллица: «СО-2026». Подделка? Или что-то не так.", choices: [
+        { text: "Забрать монету себе", next: "keep" },
+        { text: "Положить обратно", next: "close" }
+      ]},
+      home: { text: "Ты несёшь свёрток домой. Пуша обнюхивает его и шипит. На кухне видно: газета внутри — свежая, будто её напечатали вчера, только с датой 1993 года.", choices: [
+        { text: "Развернуть полностью", next: "open" },
+        { text: "Убрать в шкаф и лечь спать", next: "sleep" }
+      ]},
+      call: { text: "Серёжа берёт трубку не сразу: «Лёш, ты уже там? Слушай… не открывай. Я сам приеду. Просто… положи как было».", choices: [
+        { text: "«Серёж, ты чего? Что там?»", next: "press" },
+        { text: "«Ладно, жду».", next: "wait" }
+      ]},
+      press: { text: "Пауза. «Это не моё. Точнее, моё… но не должно быть моим. Я потом объясню». Он сбрасывает. Через минуту SMS: координаты заброшки.", choices: [
+        { text: "Поехать на заброшку", next: "goAbandoned" },
+        { text: "Остаться, дождаться Серёжу", next: "wait" }
+      ]},
+      wait: { text: "Через 20 минут подъезжает Серёжа на старой «Ниве». Выглядит так, будто не спал неделю. «Спасибо, что не открыл. Поехали».", choices: [
+        { text: "Сесть в машину", next: "goAbandoned" }
+      ]},
+      keep: { text: "Ты кладёшь монету в карман. На секунду кажется, что она тёплая. У тебя +1 предмет «Денарий СО-2026».", end: true },
+      close: { text: "Ты захлопываешь локер. Внутри что-то глухо стукнуло, будто монета упала с полки.", end: true },
+      sleep: { text: "Ночью тебе снится канал, туман и человек в форме 90-х, который считает монеты.", end: true },
+      goAbandoned: { text: "Заброшка. Серёжа остаётся в машине: «Я туда не пойду. Внутри — то, что ты должен увидеть сам». Дверь приоткрыта.", choices: [
+        { text: "Войти внутрь", action: "combat" },
+        { text: "Отказаться и уехать", next: "leave" }
+      ]},
+      leave: { text: "Вы уезжаете. Серёжа молчит всю дорогу.", end: true }
+    }
+  }
+};
+
+function startQuest(id) { currentQuest = QUESTS[id]; showStep("start"); showScreen("quest-screen"); }
+function showStep(stepId) {
+  const step = currentQuest.steps[stepId];
+  if (!step) return;
+  document.getElementById("quest-title").textContent = currentQuest.title;
+  document.getElementById("quest-text").textContent = step.text;
+  const ch = document.getElementById("quest-choices");
+  ch.innerHTML = "";
+  if (step.end) {
+    const btn = document.createElement("button");
+    btn.textContent = "Вернуться на карту";
+    btn.onclick = () => { addLog("Квест завершён.", "quest"); showScreen("map-screen"); drawMap(); };
+    ch.appendChild(btn);
+    return;
+  }
+  step.choices.forEach(c => {
+    const btn = document.createElement("button");
+    btn.textContent = c.text;
+    btn.onclick = () => {
+      if (c.action === "combat") { showScreen("map-screen"); startCombat("Заброшка у Долгопрудного"); }
+      else if (c.next) showStep(c.next);
+    };
+    ch.appendChild(btn);
+  });
+}
+
+// ============================================================
+//  БОЙ
+// ============================================================
+function startCombat(title = "Заброшка") {
+  document.getElementById("combat-title").textContent = title;
+  const grid = document.getElementById("combat-grid");
+  const clog = document.getElementById("combat-log");
+  grid.innerHTML = ""; clog.innerHTML = "";
+  const enemies = [{x:1,y:1,hp:5},{x:3,y:3,hp:5}];
+  let playerHp = hero.hp, turn = 0;
+  
+  for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) {
+    const d = document.createElement("div");
+    const enemy = enemies.find(e => e.x === x && e.y === y && e.hp > 0);
+    if (x === 2 && y === 2) { d.classList.add("player"); d.textContent = "А"; }
+    else if (enemy) { d.classList.add("enemy"); d.textContent = "👤"; d.onclick = () => {
+      if (turn % 2 !== 0) return;
+      enemy.hp -= 3;
+      clog.innerHTML += `<div>Ты бьёшь врага. HP: ${Math.max(0,enemy.hp)}</div>`;
+      if (enemy.hp <= 0) { clog.innerHTML += `<div>Враг повержен!</div>`; d.classList.remove("enemy"); d.textContent = ""; d.onclick = null; }
+      turn++; setTimeout(enemyTurn, 400);
+    };}
+    grid.appendChild(d);
+  }
+  
+  function enemyTurn() {
+    const alive = enemies.filter(e => e.hp > 0);
+    if (alive.length === 0) {
+      clog.innerHTML += `<div style="color:#80ff80">Победа! +15 золота.</div>`;
+      hero.gold += 15;
+      document.getElementById("btn-flee").textContent = "Вернуться на карту";
+      document.getElementById("btn-flee").onclick = () => { showScreen("map-screen"); updateHUD(); drawMap(); };
+      return;
+    }
+    const dmg = alive.length * 2; playerHp -= dmg;
+    clog.innerHTML += `<div>Враги бьют: -${dmg} HP (у тебя ${Math.max(0,playerHp)})</div>`;
+    if (playerHp <= 0) {
+      clog.innerHTML += `<div style="color:#ff8080">Ты пал. Возвращение домой…</div>`;
+      hero.hp = 5;
+      document.getElementById("btn-flee").textContent = "Очнуться дома";
+      document.getElementById("btn-flee").onclick = () => { showScreen("map-screen"); updateHUD(); drawMap(); };
+      return;
+    }
+    hero.hp = playerHp; updateHUD(); turn++;
+  }
+  
+  document.getElementById("btn-flee").textContent = "Отступить";
+  document.getElementById("btn-flee").onclick = () => { addLog("Ты отступил.", "warn"); showScreen("map-screen"); drawMap(); };
+  showScreen("combat-screen");
+}
+
+// ============================================================
+//  HUD / КНОПКИ
+// ============================================================
+function updateHUD() {
+  if (!hero) return;
+  document.getElementById("hp").textContent = hero.hp;
+  document.getElementById("moves").textContent = hero.moves;
+  document.getElementById("gold").textContent = hero.gold;
+  document.getElementById("ability-left").textContent = hero.ability;
+  document.getElementById("btn-ability").disabled = hero.ability <= 0;
+}
+
+document.getElementById("btn-ability").onclick = () => {
+  if (!hero || hero.ability <= 0) return;
+  hero.ability--;
+  if (hero.key === "alex") addLog(hero.abilityLog, "quest");
+  else if (hero.key === "serega") { hero.gold += 10; addLog(hero.abilityLog + " (+10 золота)", "quest"); }
+  else if (hero.key === "vova") addLog(hero.abilityLog, "quest");
+  updateHUD();
+};
+
+document.getElementById("btn-sleep").onclick = () => {
+  if (!hero) return;
+  hero.moves = 5;
+  hero.ability = hero.abilityMax;
+  if (hero.hp < hero.maxHp) hero.hp = Math.min(hero.maxHp, hero.hp + 3);
+  addLog("💤 Новый день. Ходы и способности восстановлены.", "quest");
+  updateHUD();
+};
+
+// ============================================================
+//  УПРАВЛЕНИЕ
+// ============================================================
+document.querySelectorAll("[data-dir]").forEach(btn => {
+  btn.onclick = () => {
+    if (!hero) return;
+    const d = btn.dataset.dir;
+    if (d === "up") moveBy(0, -1);
+    if (d === "down") moveBy(0, 1);
+    if (d === "left") moveBy(-1, 0);
+    if (d === "right") moveBy(1, 0);
+  };
+});
+
+window.addEventListener("keydown", e => {
+  if (!hero) return;
+  if (document.getElementById("quest-screen").classList.contains("active")) return;
+  if (document.getElementById("combat-screen").classList.contains("active")) return;
+  if (e.key === "ArrowUp") moveBy(0, -1);
+  if (e.key === "ArrowDown") moveBy(0, 1);
+  if (e.key === "ArrowLeft") moveBy(-1, 0);
+  if (e.key === "ArrowRight") moveBy(1, 0);
+});
+
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  logEl = document.getElementById("log");
+  buildPicker();
+});
+</script>
+</body>
+</html>
